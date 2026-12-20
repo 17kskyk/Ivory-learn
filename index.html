@@ -295,9 +295,17 @@ main.pr{gap:10px}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:12.5px;color:var(--mut);line-height:1.5;cursor:pointer}
 .chk input{margin-top:3px;accent-color:#8b5cf6;width:15px;height:15px}
 .chk b{color:var(--txt)}
+.mbox.ds{width:600px;text-align:left}
+.codebox{margin-top:14px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line2);font-family:var(--mono);font-size:12px;word-break:break-all;max-height:150px;overflow:auto;user-select:text;color:#cffafe}
+.okmsg{margin-top:10px;font-size:13px;color:var(--ok)}
+.mbox label.lb{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-top:18px}
 /* learn edition: no autoplayer */
-.transport,#txModal,#bindModal,#status,#out,#saveBtn,#txBtn,.chip.dirty,.stagebar .sb-hint kbd.trig{display:none!important}
+.transport,#txModal,#bindModal,#status,#out,#saveBtn,#txBtn,#codeBtn,#dsModal,.chip.dirty,.stagebar .sb-hint kbd.trig{display:none!important}
 main,main.pr{grid-template-rows:auto 1fr auto}
+.tempoctl{display:flex;align-items:center;gap:10px;margin-top:8px;max-width:360px}
+.tempoctl label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.tempoctl b{font-size:12px;white-space:nowrap;min-width:92px}
+.tempoctl input[type=number]{width:70px;padding:4px 6px;border-radius:8px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt);font:inherit;font-size:13px}
 .learnbadge{font-size:11px;font-weight:700;color:#cffafe;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.35);padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
 .mbox.add{width:600px;text-align:left}
 .mbox.add textarea,.mbox.add input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);outline:none;font-family:var(--mono);font-size:14px;color:var(--txt);user-select:text}
@@ -371,6 +379,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
       <div class="title-wrap">
         <input id="songName" spellcheck="false" placeholder="Song name">
         <div class="meta" id="meta"></div>
+        <div class="tempoctl" title="How fast one step of the sheet is played. Practice speed % is applied on top."><label for="tempo">Tempo</label><span id="tempoSlot" style="flex:1;display:flex"></span><input type="number" id="tempoNum" min="40" max="1200" step="5" aria-label="Tempo in notes per minute"></div>
       </div>
       <div class="seg" id="appMode"><div class="ind"></div><button data-v="practice">🎓 Practice</button><button data-v="play">📄 Sheet</button></div>
       <div class="out" id="out"></div>
@@ -378,7 +387,8 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
       <div class="top-actions">
         <button class="btn save" id="saveBtn" title="Save (Ctrl+S)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/></svg>Save</button>
         <button class="btn epic" id="epicBtn" title="Easier or harder versions of this song (the original stays)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2.2.8-2.2.8L19 21l-.8-2.4L16 17.8l2.2-.8zM5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6z"/></svg>Difficulty</button>
-        <button class="btn" id="exportBtn" title="Share this song with a friend"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Share</button>
+        <button class="btn" id="codeBtn" title="Song code with tempo — paste it into Ivory Learn or send it to a friend">🔗 Code</button>
+        <button class="btn" id="exportBtn" title="Share this song with a friend"><svg style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>🔗 Share code</button>
         <button class="btn icon danger" id="delBtn" title="Delete song"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></svg></button>
         <button class="btn icon" id="settingsBtn" title="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
       </div>
@@ -555,10 +565,22 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
   <div class="txerr" id="epErr"></div>
   <div class="mfoot"><small>Tip: some Roblox pianos limit how many notes you may press at once. If you get kicked on Epic, use Hard.</small><button class="btn" id="epClose">Close</button></div>
 </div></div>
+<div class="modal" id="dsModal"><div class="mbox ds">
+  <h3>🔗 Song code</h3>
+  <p>This code holds the sheet <b>and its tempo</b>. Paste it into <b>Ivory Learn</b> (Add song) or send it to a friend.</p>
+  <div class="codebox" id="dsCode">…</div>
+  <div class="okmsg" id="dsOk"></div>
+  <div class="mfoot" style="justify-content:flex-end;gap:8px"><button class="btn save" id="dsCopy">Copy code</button></div>
+  <label class="lb" for="dsIn">Got a code from a friend or from Ivory Learn? Paste it here:</label>
+  <div class="yt" style="margin-top:8px"><input id="dsIn" placeholder="IVORY1:…" spellcheck="false"><button class="btn save" id="dsAdd">Add song</button></div>
+  <div class="txerr" id="dsErr"></div>
+  <div class="mfoot" style="justify-content:flex-end"><button class="btn" id="dsClose">Close</button></div>
+</div></div>
 <div class="modal" id="addModal"><div class="mbox add">
   <h3>Add a song</h3>
   <p>Paste a virtual-piano sheet or a song code a friend sent you — or import a .txt sheet or a .mid file.</p>
   <label class="lb" for="addName">Name</label><input type="text" id="addName" placeholder="Song name" spellcheck="false">
+  <label class="lb" for="addTempo">Tempo (notes per minute) — only for plain sheets; codes bring their own tempo. In the Ivory app it’s shown under Tempo.</label><input type="text" id="addTempo" inputmode="numeric" value="260">
   <label class="lb" for="addText">Sheet or song code</label><textarea id="addText" spellcheck="false" placeholder="e.g.  u u i o | o i u y   —  or a code starting with IVORY"></textarea>
   <div class="txerr" id="addErr"></div>
   <div class="mfoot"><button class="btn" id="addFileBtn">Import .txt / .mid file…</button><input type="file" id="addFile" accept=".txt,text/plain,.mid,.midi" hidden>
@@ -978,7 +1000,7 @@ const SAMPLE_SONGS=[
   ['Ode to Joy - Beethoven',260,"u u i o | o i u y | t t y u | u y y |\nu u i o | o i u y | t t y u | y t t |\ny y u t | y u i u t | y u i u y | t y e |\nu u i o | o i u y | t t y u | y t t"],
   ['Twinkle Twinkle Little Star',240,"t t o o p p o |\ni i u u y y t |\no o i i u u y |\no o i i u u y |\nt t o o p p o |\ni i u u y y t"],
   ['Für Elise (opening) - Beethoven',520,"fDfDfads[p6]  tup[a3]  uOa[s6]  u\nfDfDfads[p6]  tup[a3]  usa[p6]"],
-  ['Minuet in G - Petzold',300,"[dwr] opas[dr] o o [ft] sdfG[hr] o o\n[se] dsap[aw] sapo[Iy] opao[py]"],
+  ['Minuet in G - Petzold',240,"[dwr] opas[dr] o o [ft] sdfG[hr] o o\n[se] dsap[aw] sapo[Iy] opao[py]"],
   ['Chord Demo',180,"[tuo] | [eyp] | [wyi] | [8tu] |\n[t u o s] | [e y p d] | [w y i p] | [8 t u o]"]];
 const DEFAULTS={speed:260,rest:1,hold:40,countdown:0,humanize:false,loop:false,send:false,sound:true,backend:'none',mode:'auto',segment:'phrase',sustain:true,pedal:false,volume:.8};
 const DB={songs:null,settings:null};
@@ -1110,9 +1132,7 @@ let autoT;function autoSave(){clearTimeout(autoT);autoT=setTimeout(()=>{if(cur&&
 $('#songName').oninput=()=>{cur.name=$('#songName').value;renderMeta();autoSave()};
 $('#songName').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 
-function ask(title,text){return new Promise(res=>{$('#askTitle').textContent=title;$('#askText').textContent=text;$('#askModal').classList.add('on');
-  const done=v=>{$('#askModal').classList.remove('on');res(v)};$('#askYes').onclick=()=>done(true);$('#askNo').onclick=()=>done(false)})}
-/* ---------- add a song: sheet, friend's code, .txt or .mid */
+/* ---------- song codes (same format in the desktop app and in Ivory Learn) */
 const b64u={enc:b=>{let s='';const a=new Uint8Array(b);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}};
 async function packSong(s){
@@ -1126,6 +1146,23 @@ async function unpackSong(code){
   if(m[1]==='1'){const ds=new DecompressionStream('deflate-raw');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer())}
   const o=JSON.parse(new TextDecoder().decode(bytes));return{name:o.n||'Shared song',speed:+o.v||260,sheet:String(o.s||'')};
 }
+$('#codeBtn').onclick=async()=>{
+  $('#dsOk').textContent='';$('#dsErr').textContent='';$('#dsIn').value='';$('#dsModal').classList.add('on');
+  $('#dsCode').textContent=cur&&cur.sheet.trim()?await packSong(cur):'(this song is empty)';
+};
+$('#dsCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#dsCode').textContent);$('#dsOk').textContent='Copied — paste it into Ivory Learn → Add song.'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('#dsCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#dsOk').textContent='Selected — press Ctrl+C to copy.'}};
+$('#dsAdd').onclick=async()=>{
+  let song;try{song=await unpackSong($('#dsIn').value)}catch(e){song=undefined}
+  if(!song){$('#dsErr').textContent='That doesn’t look like a song code (it starts with IVORY1:).';return}
+  const r=await api('song/save',{name:song.name,sheet:song.sheet,speed:song.speed});
+  S.songs.push(r.song);$('#dsModal').classList.remove('on');loadSong(r.song,true);toast('Added “'+song.name+'” at '+song.speed+' notes/min');
+};
+$('#dsClose').onclick=()=>$('#dsModal').classList.remove('on');
+
+function ask(title,text){return new Promise(res=>{$('#askTitle').textContent=title;$('#askText').textContent=text;$('#askModal').classList.add('on');
+  const done=v=>{$('#askModal').classList.remove('on');res(v)};$('#askYes').onclick=()=>done(true);$('#askNo').onclick=()=>done(false)})}
+/* ---------- add a song: sheet, friend's code, .txt or .mid */
 function addOpen(){$('#addErr').textContent='';$('#addName').value='';$('#addText').value='';$('#addModal').classList.add('on');setTimeout(()=>$('#addText').focus(),50)}
 $('#newSong').onclick=addOpen;
 $('#addClose').onclick=()=>$('#addModal').classList.remove('on');
@@ -1133,7 +1170,8 @@ $('#addGo').onclick=async()=>{
   const txt=$('#addText').value;let song;
   try{song=await unpackSong(txt)}catch(e){$('#addErr').textContent='That song code looks broken — ask your friend to copy it again.';return}
   if(!song){if(!IV.parse(txt).some(e=>e.k==='n')){$('#addErr').textContent='Paste a sheet with notes (like  u u i o ) or a song code.';return}
-    song={name:$('#addName').value.trim()||'New song',sheet:txt,speed:S.settings.speed||260}}
+    const tp=Math.max(40,Math.min(1200,parseInt($('#addTempo').value)||260));
+    song={name:$('#addName').value.trim()||'New song',sheet:txt,speed:tp}}
   else if($('#addName').value.trim())song.name=$('#addName').value.trim();
   $('#addModal').classList.remove('on');loadSong({id:null,...song});toast('Added “'+song.name+'”');
 };
@@ -1752,7 +1790,7 @@ const downCodes={};
 addEventListener('keydown',e=>{
   if(e.key==='F1'||e.key==='F2'){e.preventDefault();if(isPr()){e.key==='F1'?prToggle():prStop()}return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveSong();return}
-  if(e.key==='Escape'){openDrawer(false);pvStop();$('#epModal').classList.remove('on');['addModal','shareModal'].forEach(id=>$('#'+id).classList.remove('on'));if(!txBusy)$('#txModal').classList.remove('on');return}
+  if(e.key==='Escape'){openDrawer(false);pvStop();$('#dsModal').classList.remove('on');['addModal','shareModal'].forEach(id=>$('#'+id).classList.remove('on'));$('#epModal').classList.remove('on');if(!txBusy)$('#txModal').classList.remove('on');return}
   if(typing(e.target)||$('#bindModal').classList.contains('on'))return;
   if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(isPr())prToggle();return}
   if(e.key==='Tab'){e.preventDefault();if(!pedalHold){pedalHold=true;pedalUpdate()}return}
@@ -1802,6 +1840,11 @@ addEventListener('blur',()=>setFocus(false));
   const first=[...S.songs].sort((a,b)=>(b.fav-a.fav)||a.name.localeCompare(b.name))[0];
   loadSong(first||{id:null,name:'Untitled song',sheet:'',speed:260},true);
   connect();
+  { const g=$('#tempo'),n=$('#tempoNum');$('#tempoSlot').appendChild(g);
+    const sync=()=>{n.value=g.value};sync();
+    g.addEventListener('input',()=>{sync();if(isPr()){clearTimeout(window._tp);window._tp=setTimeout(()=>{prStop();prLoad()},350)}});
+    n.addEventListener('change',()=>{const v=Math.max(40,Math.min(1200,parseInt(n.value)||260));g.value=v;g.dispatchEvent(new Event('input'))});
+    const lt=loadSong;loadSong=function(s,f){lt(s,f);setTimeout(sync,0)}; }
   $('#appMode')._set('practice');setAppMode('practice');
   if(document.fonts)document.fonts.ready.then(()=>$$('.seg').forEach(s=>s._set&&s._set(s.querySelector('button.on')?.dataset.v)));
 })();
