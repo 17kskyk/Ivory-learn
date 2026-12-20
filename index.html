@@ -299,6 +299,7 @@ main.pr{gap:10px}
 .codebox{margin-top:14px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line2);font-family:var(--mono);font-size:12px;word-break:break-all;max-height:150px;overflow:auto;user-select:text;color:#cffafe}
 .okmsg{margin-top:10px;font-size:13px;color:var(--ok)}
 .mbox label.lb{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-top:18px}
+#prPedal{height:36px}
 /* learn edition: no autoplayer */
 .transport,#txModal,#bindModal,#status,#out,#saveBtn,#txBtn,#codeBtn,#dsModal,.chip.dirty,.stagebar .sb-hint kbd.trig{display:none!important}
 main,main.pr{grid-template-rows:auto 1fr auto}
@@ -455,6 +456,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="grp"><label>Mode</label><div class="seg" id="prMode"><div class="ind"></div><button data-v="listen">🔊 Listen</button><button data-v="wait">Wait for me</button><button data-v="along">Play along</button></div></div>
         <div class="grp"><label>Difficulty</label><div class="seg" id="prDiff"><div class="ind"></div><button data-v="beginner" title="Melody only">🌱</button><button data-v="easy" title="Melody + bass">Easy</button><button data-v="original" title="The song as it is">Original</button><button data-v="hard" title="Octaves">Hard</button><button data-v="epic" title="Full chords">💥</button></div></div>
         <div class="grp"><label>Keys</label><button class="btn sm" id="prWhite" title="Rewrite for white keys only: no Shift, no Ctrl">⚪ White only</button></div>
+        <div class="grp"><label>Pedal</label><button class="pedal" id="prPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
         <div class="grp"><label>Hands</label><div class="seg" id="prHands"><div class="ind"></div><button data-v="both">Both</button><button data-v="right">Right</button><button data-v="left">Left</button></div></div>
         <div class="grp prspeed"><label>Speed <b id="prSpeedVal">100%</b></label><input type="range" id="prSpeed" min="25" max="150" step="5" value="100"></div>
         <div class="grp"><label>Loop section</label><div class="loopbtns"><button class="btn sm" id="prA" title="Loop starts here">A</button><button class="btn sm" id="prB" title="Loop ends here">B</button><button class="btn sm" id="prLoopClr" title="No loop">✕</button></div></div>
@@ -1373,11 +1375,12 @@ function voiceOn(midi,vel=.8){
 let pedalLatch=false,pedalHold=false;const ringing=new Map();
 const pedalOn=()=>pedalLatch||pedalHold;
 function pedalUpdate(){
-  $('#pedalBtn').classList.toggle('on',pedalOn());
+  $('#pedalBtn').classList.toggle('on',pedalOn());$('#prPedal')&&$('#prPedal').classList.toggle('on',pedalOn());
   if(!pedalOn()){for(const v of ringing.keys())v.off(.32);ringing.clear()}
 }
 function ring(v,id){ringing.set(v,id);if(ringing.size>64){const [old]=ringing.keys();old.off(.2);ringing.delete(old)}}
 $('#pedalBtn').onclick=()=>{pedalLatch=!pedalLatch;setting('pedal',pedalLatch);pedalUpdate()};
+$('#prPedal').onclick=()=>$('#pedalBtn').onclick();
 
 /* ---------- notes: key glow + sound + rising bar, with sustain */
 const active={};
@@ -1832,7 +1835,7 @@ addEventListener('blur',()=>setFocus(false));
 (async function boot(){
   sizeCanvas();
   S=await api('state');
-  $('#foot').innerHTML='Songs are saved in this browser.<br>Use <b>Share</b> to send one to a friend.';
+  $('#foot').innerHTML='Songs are saved in this browser.<br>Use <b>🔗 Share code</b> to send one to a friend.';
   $('#modeSeg')._set(S.settings.mode);$('#segSeg')._set(S.settings.segment);
   setTimeout(()=>{$('#modeSeg')._set(S.settings.mode);$('#segSeg')._set(S.settings.segment);$('#tabSeg')._set('view')},300);
   initSettings();renderBinds();setFocus(document.hasFocus());audio();
