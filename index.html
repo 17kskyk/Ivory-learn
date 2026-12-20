@@ -300,6 +300,15 @@ main.pr{gap:10px}
 .okmsg{margin-top:10px;font-size:13px;color:var(--ok)}
 .mbox label.lb{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-top:18px}
 #prPedal{height:36px}
+#prSheet{position:absolute;inset:0;overflow-y:auto;display:none;padding:26px 36px 40vh;font-family:var(--mono);font-size:26px;line-height:2.25;white-space:pre-wrap;word-break:break-word;color:#3d4256;scroll-behavior:smooth}
+.pfall.sv #prSheet{display:block;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent)}.pfall.sv #fall{display:none}
+.pt{color:#9aa0b8;padding:2px 5px;border-radius:9px;cursor:pointer;transition:color .25s,background .25s,box-shadow .25s}
+.pt:hover{background:rgba(255,255,255,.07)}
+.pt.soon{color:#eef0f8}
+.pt.done{color:#34d399;opacity:.6}
+.pt.miss{color:#fb7185;opacity:.85}
+.pt.cur{color:#fff;background:var(--grad);box-shadow:0 0 22px rgba(34,211,238,.55);opacity:1}
+.pt.cur.wrongflash{background:linear-gradient(135deg,#fb7185,#f43f5e)}
 /* learn edition: no autoplayer */
 .transport,#txModal,#bindModal,#status,#out,#saveBtn,#txBtn,#codeBtn,#dsModal,.chip.dirty,.stagebar .sb-hint kbd.trig{display:none!important}
 main,main.pr{grid-template-rows:auto 1fr auto}
@@ -456,6 +465,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="grp"><label>Mode</label><div class="seg" id="prMode"><div class="ind"></div><button data-v="listen">🔊 Listen</button><button data-v="wait">Wait for me</button><button data-v="along">Play along</button></div></div>
         <div class="grp"><label>Difficulty</label><div class="seg" id="prDiff"><div class="ind"></div><button data-v="beginner" title="Melody only">🌱</button><button data-v="easy" title="Melody + bass">Easy</button><button data-v="original" title="The song as it is">Original</button><button data-v="hard" title="Octaves">Hard</button><button data-v="epic" title="Full chords">💥</button></div></div>
         <div class="grp"><label>Keys</label><button class="btn sm" id="prWhite" title="Rewrite for white keys only: no Shift, no Ctrl">⚪ White only</button></div>
+        <div class="grp"><label>View</label><div class="seg" id="prView"><div class="ind"></div><button data-v="fall">Falling notes</button><button data-v="sheet">Sheet</button></div></div>
         <div class="grp"><label>Pedal</label><button class="pedal" id="prPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
         <div class="grp"><label>Hands</label><div class="seg" id="prHands"><div class="ind"></div><button data-v="both">Both</button><button data-v="right">Right</button><button data-v="left">Left</button></div></div>
         <div class="grp prspeed"><label>Speed <b id="prSpeedVal">100%</b></label><input type="range" id="prSpeed" min="25" max="150" step="5" value="100"></div>
@@ -463,7 +473,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
       </div>
       <div class="pnext"><span id="prNext"></span>
         <div class="pstats"><div><b id="prAcc">–</b><small>Accuracy</small></div><div><b id="prStreak">0</b><small>Streak</small></div><div><b id="prBest">–</b><small>Best</small></div></div></div>
-      <div class="pfall" id="pfall"><canvas id="fall"></canvas>
+      <div class="pfall" id="pfall"><canvas id="fall"></canvas><div id="prSheet"></div>
         <div class="pmsg" id="prMsg"><div><b>Practice this song</b><br>Not sure how it goes? Pick <b>🔊 Listen</b> first.<br>Press <b>▶</b> (or Space) and play the falling keys on your keyboard.<br>Shift = black keys · Ctrl = the extra low/high keys · hold Tab = sustain<br><span style="font-size:12px">Speed, hands and difficulty can be changed anytime</span></div></div>
       </div>
       <div class="ptl" id="prTl"><i id="prTlFill"></i><div class="loop" id="prLoop"></div></div>
@@ -1563,12 +1573,13 @@ async function prLoad(){
   let u=0;PR.notes=[];PR.chords=[];
   for(const e of r.events){
     if(e.p!==undefined){u+=e.p*rest;continue}
-    const ch={t:u*unit,idx:PR.chords.length,notes:[],s:e.s};
+    const ch={t:u*unit,idx:PR.chords.length,notes:[],s:e.s,e:e.e};
     for(const id of e.n){const m=MIDI[id];if(m==null)continue;const n={t:ch.t,id,m,hand:m>=60?'R':'L',ch:ch.idx,state:0,auto:false};PR.notes.push(n);ch.notes.push(n)}
     if(ch.notes.length)PR.chords.push(ch);
     u+=1;
   }
   PR.unit=unit;PR.end=PR.chords.length?PR.chords[PR.chords.length-1].t+1.2:0;
+  PR.sheet=sheet;prRenderSheet();
   PR.ready=true;prReset(false);prBestShow();
 }
 const bestKey=()=>PR.mode+(PR.diff==='original'?'':'_'+PR.diff)+(PR.white?'_white':'');
@@ -1580,6 +1591,39 @@ function prReset(keepRunning){
   PR.t=from-2.2*fct();PR.running=!!keepRunning;PR.paused=false;
   $('#prResult').classList.remove('on');prHud();prPlayIcon();
 }
+/* sheet view: the sheet text scrolls along and lights up what to play */
+function prRenderSheet(){
+  const t=PR.sheet||'';let h='',p=0;
+  for(const c of PR.chords){if(c.s>p)h+=esc(t.slice(p,c.s));h+=`<span class="pt" data-i="${c.idx}">${esc(t.slice(c.s,c.e))}</span>`;p=c.e}
+  h+=esc(t.slice(p));
+  const box=$('#prSheet');box.innerHTML=h||'';box.scrollTop=0;
+  PR.tok=[...box.querySelectorAll('.pt')];PR.tokCls=PR.tok.map(()=>'');PR.curTok=-1;
+}
+function chordCls(c,ci,curI){
+  if(ci===curI)return 'cur';
+  const ps=c.notes.filter(practiced);
+  if(!ps.length)return c.notes.every(n=>n.auto)?'done':(ci>curI&&ci<=curI+3?'soon':'');
+  if(ps.some(n=>n.state===-1))return 'miss';
+  if(ps.every(n=>n.state===1||n.state===3))return 'done';
+  return ci>curI&&ci<=curI+3?'soon':'';
+}
+function prSheetTick(){
+  if(!PR.tok||!PR.tok.length||!$('#pfall').classList.contains('sv'))return;
+  let curI;
+  if(PR.mode==='wait'&&PR.running){const W=waitChord();curI=W?W.idx:PR.chords.length}
+  else{curI=PR.chords.findIndex(c=>c.t>=PR.t-.02);if(curI<0)curI=PR.chords.length}
+  if(!PR.running&&PR.t<(PR.chords[0]?PR.chords[0].t:0))curI=-1;
+  const lo=Math.max(0,Math.min(PR.curTok,curI)-40),hi=Math.min(PR.tok.length-1,Math.max(PR.curTok,curI)+6);
+  for(let i=lo;i<=hi;i++){const k=chordCls(PR.chords[i],i,curI);if(k!==PR.tokCls[i]){PR.tok[i].className='pt '+k;PR.tokCls[i]=k}}
+  if(curI!==PR.curTok){PR.curTok=curI;const el=PR.tok[Math.min(Math.max(curI,0),PR.tok.length-1)];
+    if(el){const box=$('#prSheet');const y=el.offsetTop-box.clientHeight*0.38;if(Math.abs(box.scrollTop-y)>8)box.scrollTo({top:Math.max(0,y)})}}
+}
+$('#prSheet').addEventListener('click',e=>{
+  const s=e.target.closest('.pt');if(!s)return;const c=PR.chords[+s.dataset.i];if(!c)return;
+  for(const n of PR.notes){n.state=n.t<c.t?3:0;n.auto=n.t<c.t}PR.wi=0;PR.t=c.t-1.2*fct();PR.paused=!!PR.running;
+  PR.tokCls=PR.tok.map(()=>'x');PR.curTok=-2;prPlayIcon();prHud();
+});
+function prSetView(v){$('#pfall').classList.toggle('sv',v==='sheet');PR.tokCls=(PR.tok||[]).map(()=>'x');PR.curTok=-2;setting('pview',v)}
 function prPlayIcon(){$('#prPlay').innerHTML=PR.running&&!PR.paused?ICON_PAUSE:ICON_PLAY;$('#prMsg').style.display=PR.running?'none':''}
 function prStart(){
   if(!PR.ready||!PR.chords.length){toast('This song has no notes to practise');return}
@@ -1599,10 +1643,13 @@ function prHud(){
   const lp=$('#prLoop');if(PR.loopA!=null&&PR.loopB!=null){lp.style.display='block';lp.style.left=(100*PR.loopA/tot)+'%';lp.style.width=(100*(PR.loopB-PR.loopA)/tot)+'%'}else lp.style.display='none';
   $('#prA').classList.toggle('on',PR.loopA!=null);$('#prB').classList.toggle('on',PR.loopB!=null);
 }
+function sheetWrong(){const el=PR.tok&&PR.tok[PR.curTok];if(!el)return;el.classList.add('wrongflash');clearTimeout(el._w);el._w=setTimeout(()=>el.classList.remove('wrongflash'),220)}
 function judge(text,cls,id){
-  const k=keyEl[id];const pf=$('#pfall').getBoundingClientRect();let x=pf.width/2;
+  const k=keyEl[id];const pf=$('#pfall').getBoundingClientRect();let x=pf.width/2,bottom=14;
   if(k){const r=k.getBoundingClientRect();x=r.left+r.width/2-pf.left}
-  const d=document.createElement('div');d.className='jg '+cls;d.textContent=text;d.style.left=x+'px';d.style.bottom='14px';
+  const sv=$('#pfall').classList.contains('sv'),el=sv&&PR.tok&&PR.tok[PR.curTok];
+  if(el){const r=el.getBoundingClientRect();x=r.left+r.width/2-pf.left;bottom=pf.bottom-r.top+4}
+  const d=document.createElement('div');d.className='jg '+cls;d.textContent=text;d.style.left=x+'px';d.style.bottom=bottom+'px';
   $('#pfall').appendChild(d);setTimeout(()=>d.remove(),760);
 }
 function keyFlash(id,cls){const k=keyEl[id];if(!k)return;k.classList.remove('good','bad');void k.offsetWidth;k.classList.add(cls);clearTimeout(k._jt);k._jt=setTimeout(()=>k.classList.remove(cls),220)}
@@ -1622,7 +1669,7 @@ function prPress(id){
     if(best&&W&&(best.ch===W.idx||Math.abs(best.t-W.t)<.02)){   // playing ahead of the tempo is fine here
       best.state=1;if(PR.t<W.t)PR.t=W.t;const clean=!W.wrong;clean?s.perfect++:s.good++;s.judged++;s.points+=clean?100:70;s.streak++;s.maxStreak=Math.max(s.maxStreak,s.streak);keyFlash(id,'good');
       if(W.notes.every(n=>!practiced(n)||n.state!==0))judge(W.wrong?'Good':'Perfect',W.wrong?'good':'perfect',id);
-    }else{s.wrong++;s.streak=0;if(W)W.wrong=true;keyFlash(id,'bad');judge('Wrong key','wrong',id)}
+    }else{s.wrong++;s.streak=0;if(W)W.wrong=true;keyFlash(id,'bad');judge('Wrong key','wrong',id);sheetWrong()}
   }else{
     const dt=best?Math.abs(best.t-PR.t)/f:9;
     if(best&&dt<=.16){
@@ -1630,7 +1677,7 @@ function prPress(id){
       if(dt<=.05){s.perfect++;s.points+=100;judge('Perfect','perfect',id)}
       else if(dt<=.1){s.great=(s.great||0)+1;s.good++;s.points+=80;judge('Great','great',id)}
       else{s.good++;s.points+=50;judge('Good','good',id)}
-    }else{s.wrong++;s.streak=0;keyFlash(id,'bad');judge('Wrong key','wrong',id)}
+    }else{s.wrong++;s.streak=0;keyFlash(id,'bad');judge('Wrong key','wrong',id);sheetWrong()}
   }
   prHud();
 }
@@ -1678,7 +1725,7 @@ function prTick(now){
     const lab=id=>id[0]==='~'?`<small>Ctrl</small>${esc(id[1].toUpperCase())}`:/[A-Z!@$%^*(]/.test(id)?`<small>Shift</small>${esc(id)}`:esc(id);
     $('#prNext').innerHTML=next.length?'Next: '+[...new Map(next.map(n=>[n.id,n])).values()].sort((a,b)=>a.m-b.m).map(n=>`<kbd class="${n.hand}">${lab(n.id)}</kbd>`).join(''):(PR.running?'':'');
   }
-  drawFall();
+  if($('#pfall').classList.contains('sv'))prSheetTick();else drawFall();
 }
 function drawFall(){
   const d=devicePixelRatio||1,W=fall.clientWidth,H=fall.clientHeight;
@@ -1720,6 +1767,7 @@ $('#prPlay').innerHTML=ICON_PLAY;
 $('#prPlay').onclick=prStart;
 $('#prRestart').onclick=()=>{prReset(true);PR.running=true;prPlayIcon()};
 seg($('#prMode'),'wait',v=>{PR.mode=v;prReset(false);prBestShow()});
+seg($('#prView'),'fall',prSetView);
 seg($('#prDiff'),'original',v=>{PR.diff=v;PR.loopA=PR.loopB=null;prStop();prLoad()});
 $('#prWhite').onclick=()=>{PR.white=!PR.white;$('#prWhite').classList.toggle('on',PR.white);PR.loopA=PR.loopB=null;prStop();prLoad()};
 seg($('#prHands'),'both',v=>{PR.hands=v;prReset(PR.running)});
@@ -1831,6 +1879,10 @@ addEventListener('blur',()=>setFocus(false));
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!A.ctx||A.ctx.state!=='running')audio()},{capture:true}));
 
 
+/* ---------- show unexpected problems instead of failing silently */
+addEventListener('error',e=>{try{toast('Something went wrong: '+(e.message||'unknown error'))}catch(_){}});
+addEventListener('unhandledrejection',e=>{try{toast('Something went wrong: '+((e.reason&&e.reason.message)||e.reason||'unknown error'))}catch(_){}});
+
 /* ---------- boot */
 (async function boot(){
   sizeCanvas();
@@ -1840,6 +1892,7 @@ addEventListener('blur',()=>setFocus(false));
   setTimeout(()=>{$('#modeSeg')._set(S.settings.mode);$('#segSeg')._set(S.settings.segment);$('#tabSeg')._set('view')},300);
   initSettings();renderBinds();setFocus(document.hasFocus());audio();
   pedalLatch=!!S.settings.pedal;pedalUpdate();sizeCanvas();
+  if(S.settings.pview==='sheet'){$('#prView')._set('sheet');$('#pfall').classList.add('sv')}
   const first=[...S.songs].sort((a,b)=>(b.fav-a.fav)||a.name.localeCompare(b.name))[0];
   loadSong(first||{id:null,name:'Untitled song',sheet:'',speed:260},true);
   connect();
