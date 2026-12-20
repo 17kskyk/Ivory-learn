@@ -309,10 +309,42 @@ main.pr{gap:10px}
 .pt.miss{color:#fb7185;opacity:.85}
 .pt.cur{color:#fff;background:var(--grad);box-shadow:0 0 22px rgba(34,211,238,.55);opacity:1}
 .pt.cur.wrongflash{background:linear-gradient(135deg,#fb7185,#f43f5e)}
+/* free play */
+main.fp{grid-template-rows:auto 1fr auto}
+main.fp .transport,main.fp .sheet,main.fp .practice{display:none}
+.free{display:none;flex-direction:column;min-height:0;overflow:hidden}
+main.fp .free{display:flex}
+body.fp #viz,body.fp .stagebar{display:none}
+body.fp .stage{padding-top:0}
+main.fp{gap:10px}
+.fhud{display:flex;align-items:center;gap:12px;padding:12px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.fhud .sp{flex:1}
+.rec{display:flex;align-items:center;gap:9px;height:40px;padding:0 16px 0 12px;border-radius:12px;border:1px solid rgba(244,63,94,.45);background:rgba(244,63,94,.08);font-weight:700;font-size:13px;color:#fecdd3;transition:.2s}
+.rec i{width:12px;height:12px;border-radius:50%;background:#f43f5e;box-shadow:0 0 0 0 rgba(244,63,94,.6)}
+.rec:hover{background:rgba(244,63,94,.16)}
+.rec.on{background:#f43f5e;color:#fff;border-color:transparent}
+.rec.on i{background:#fff;border-radius:3px;animation:recp 1.2s infinite}
+@keyframes recp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 9px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.metro{display:flex;align-items:center;gap:10px;min-width:220px}
+.metro input{flex:1}
+#fpBeat{width:10px;height:10px;border-radius:50%;background:var(--panel2);flex:none}
+#fpBeat.tick{background:var(--a2);box-shadow:0 0 12px var(--a2)}#fpBeat.tick.acc{background:#f472b6;box-shadow:0 0 14px #f472b6}
+#fpPedal{height:36px}
+.fstage{position:relative;flex:1;min-height:120px}
+#fpViz{position:absolute;inset:0;width:100%;height:100%}
+.fnote{position:absolute;top:22px;left:0;right:0;text-align:center;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fnote b{font-size:58px;line-height:1.05;font-weight:800;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;color:transparent;font-family:var(--mono)}
+.fnote span{font-size:13px;color:var(--mut);line-height:1.6}
+.fnote small{font-size:15px;color:var(--txt);font-weight:600}
+.fsheet{border-top:1px solid var(--line);padding:10px 18px 12px;max-height:120px;overflow:auto}
+.fl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+#fpSheet{font-family:var(--mono);font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:#c9cde0;margin-top:4px;user-select:text}
+#fpSheet.empty{font-family:var(--sans);font-size:13px;color:var(--dim)}
 /* learn edition: no autoplayer */
 .transport,#txModal,#bindModal,#status,#out,#saveBtn,#txBtn,#codeBtn,#dsModal,.chip.dirty,.stagebar .sb-hint kbd.trig{display:none!important}
 main,main.pr{grid-template-rows:auto 1fr auto}
 .tempoctl{display:flex;align-items:center;gap:10px;margin-top:8px;max-width:360px}
+body.fp .tempoctl{visibility:hidden}
 .tempoctl label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .tempoctl b{font-size:12px;white-space:nowrap;min-width:92px}
 .tempoctl input[type=number]{width:70px;padding:4px 6px;border-radius:8px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt);font:inherit;font-size:13px}
@@ -391,7 +423,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="meta" id="meta"></div>
         <div class="tempoctl" title="How fast one step of the sheet is played. Practice speed % is applied on top."><label for="tempo">Tempo</label><span id="tempoSlot" style="flex:1;display:flex"></span><input type="number" id="tempoNum" min="40" max="1200" step="5" aria-label="Tempo in notes per minute"></div>
       </div>
-      <div class="seg" id="appMode"><div class="ind"></div><button data-v="practice">🎓 Practice</button><button data-v="play">📄 Sheet</button></div>
+      <div class="seg" id="appMode"><div class="ind"></div><button data-v="practice">🎓 Practice</button><button data-v="free">🎹 Free play</button><button data-v="play">📄 Sheet</button></div>
       <div class="out" id="out"></div>
       <div class="status" id="status"><i></i><span>Connecting…</span></div>
       <div class="top-actions">
@@ -483,6 +515,21 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="row4"><div><b id="prRPerf">0</b><small>Perfect</small></div><div><b id="prRGood">0</b><small>Good</small></div><div><b id="prRMiss">0</b><small>Missed</small></div><div><b id="prRWrong">0</b><small>Wrong keys</small></div></div>
         <div class="btns"><button class="btn save" id="prRetry">Try again</button><button class="btn" id="prSlower">Slower</button><button class="btn" id="prClose">Close</button></div>
       </div></div>
+    </section>
+    <section class="free card" id="free">
+      <div class="fhud">
+        <button class="rec" id="fpRec" title="Record what you play (Space)"><i></i><span>Record</span></button>
+        <button class="btn" id="fpPlay" title="Listen to your recording">▶ Play back</button>
+        <button class="btn save" id="fpSave" title="Add the recording to your library as a song">💾 Save as song</button>
+        <button class="btn" id="fpClear">Clear</button>
+        <span class="sp"></span>
+        <div class="grp"><label>Metronome <b id="fpBpmVal">100 BPM</b></label><div class="metro"><button class="sw" id="fpMetro" title="Metronome on/off"></button><input type="range" id="fpBpm" min="40" max="208" step="1" value="100"><i id="fpBeat"></i></div></div>
+        <div class="grp"><label>Pedal</label><button class="pedal" id="fpPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
+      </div>
+      <div class="fstage" id="fstage"><canvas id="fpViz"></canvas>
+        <div class="fnote" id="fpNote"><b>🎹</b><span>Play anything — your keyboard is the piano.<br>Shift = black keys · Ctrl = extra low/high keys · hold Tab = sustain · Space = record</span></div>
+      </div>
+      <div class="fsheet"><span class="fl" id="fpLbl">Recording</span><div id="fpSheet">Press ● Record and play — your sheet appears here as you go.</div></div>
     </section>
     <section class="stage">
       <div class="stagebar">
@@ -1028,6 +1075,7 @@ async function api(p,d={}){
     case 'state':return{version:'learn',songs:DB.songs,settings:DB.settings,bindings:{},backends:[],hotkeys:false,dir:'',tx:{}};
     case 'sheet':{const ev=IV.parse(d.sheet||'');const notes=ev.filter(e=>e.k==='n').map(e=>[e.s,e.e]);
       return{notes,note_units:notes.length,rest_units:ev.filter(e=>e.k==='p').reduce((a,e)=>a+e.u,0)}}
+    case 'notes2sheet':{const [sheet,speed]=IV.notesToSheet(d.ev||[],true);return{sheet,speed}}
     case 'timeline':return{events:IV.parse(d.sheet||'').filter(e=>e.k!=='b').map(e=>e.k==='n'?{n:e.notes.filter(x=>x in IV.KEY_MIDI),s:e.s,e:e.e}:{p:e.u})};
     case 'arrange':try{return{sheet:IV.makeVersion(d.sheet||'',d.level||'epic',+(d.keys||88)!==61,!!d.white)}}catch(e){return{error:e.message}}
     case 'settings':Object.assign(DB.settings,d);LS.set('ivory-learn-settings',DB.settings);return{ok:true};
@@ -1322,7 +1370,7 @@ const keyEl={};
   });
   let mouseKey=null;
   P.addEventListener('mousedown',e=>{const k=e.target.closest('[data-k]');if(!k)return;e.preventDefault();const ch=k.dataset.k;
-    noteStart(ch,{sustain:true,vel:.75});mouseKey=ch;prPress(ch);
+    noteStart(ch,{sustain:true,vel:.75});mouseKey=ch;prPress(ch);fpNote(ch);
     if(tab==='edit'){const ed=$('#editor'),s=ed.selectionStart;ed.setRangeText(ch,s,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
   P.addEventListener('mouseover',e=>{if(!mouseKey||!(e.buttons&1))return;const k=e.target.closest('[data-k]');if(!k||k.dataset.k===mouseKey)return;
     noteEnd(mouseKey);mouseKey=k.dataset.k;noteStart(mouseKey,{sustain:true,vel:.7})});   // glissando
@@ -1385,7 +1433,7 @@ function voiceOn(midi,vel=.8){
 let pedalLatch=false,pedalHold=false;const ringing=new Map();
 const pedalOn=()=>pedalLatch||pedalHold;
 function pedalUpdate(){
-  $('#pedalBtn').classList.toggle('on',pedalOn());$('#prPedal')&&$('#prPedal').classList.toggle('on',pedalOn());
+  $('#pedalBtn').classList.toggle('on',pedalOn());$('#fpPedal')&&$('#fpPedal').classList.toggle('on',pedalOn());$('#prPedal')&&$('#prPedal').classList.toggle('on',pedalOn());
   if(!pedalOn()){for(const v of ringing.keys())v.off(.32);ringing.clear()}
 }
 function ring(v,id){ringing.set(v,id);if(ringing.size>64){const [old]=ringing.keys();old.off(.2);ringing.delete(old)}}
@@ -1400,6 +1448,7 @@ function noteStart(ch,{sustain=false,sound=true,vel=.8}={}){
   for(const [v,vid] of ringing)if(vid===id){v.off(.08);ringing.delete(v)}     // re-strike damps the old string
   k.classList.remove('on');void k.offsetWidth;k.classList.add('on');
   const a={k,bar:spawn(k),voice:sound?voiceOn(midiOf(id),vel):null};
+  if(isFp())FP.bars.push({k,ref:a.bar,t:performance.now(),black:k.classList.contains('bk')});
   active[id]=a;
   if(!sustain)a.timer=setTimeout(()=>{
     if(active[id]===a)delete active[id];
@@ -1781,9 +1830,89 @@ $('#prTl').onclick=e=>{const r=$('#prTl').getBoundingClientRect();const t=(e.cli
 $('#prRetry').onclick=()=>{prReset(true);PR.running=true;prPlayIcon()};
 $('#prSlower').onclick=()=>{PR.pct=Math.max(25,PR.pct-20);$('#prSpeed').value=PR.pct;setRangeFill($('#prSpeed'));$('#prSpeedVal').textContent=PR.pct+'%';prReset(true);PR.running=true;prPlayIcon()};
 $('#prClose').onclick=()=>{$('#prResult').classList.remove('on')};
+/* ---------- free play: play anything, record it into a sheet */
+const FP={rec:false,t0:0,ev:[],sheet:'',speed:240,bars:[],metro:false,bpm:100,next:0,beat:0,timer:null};
+const isFp=()=>document.body.classList.contains('fp');
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const noteName=m=>NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
+const keyLabel=id=>id[0]==='~'?'Ctrl+'+id[1].toUpperCase():/[A-Z!@$%^*(]/.test(id)?id:id;
+function fpNote(id){
+  if(!isFp())return;
+  const m=MIDI[id];if(m==null)return;
+  $('#fpNote').innerHTML=`<b>${esc(keyLabel(id))}</b><small>${noteName(m)}</small>`;
+  if(FP.rec){
+    if(!FP.ev.length)FP.t0=performance.now();
+    FP.ev.push([(performance.now()-FP.t0)/1000,m,.75]);
+    clearTimeout(FP.st);FP.st=setTimeout(fpSheetUpdate,180);
+  }
+}
+async function fpSheetUpdate(){
+  if(!FP.ev.length){FP.sheet='';fpShowSheet();return}
+  const r=await api('notes2sheet',{ev:FP.ev});FP.sheet=r.sheet||'';FP.speed=r.speed||240;fpShowSheet();
+}
+function fpShowSheet(){
+  const el=$('#fpSheet');
+  if(FP.sheet){el.classList.remove('empty');el.textContent=FP.sheet;el.parentElement.scrollTop=el.parentElement.scrollHeight;
+    $('#fpLbl').textContent=`Recording · ${FP.ev.length} notes · ${FP.speed} notes/min`}
+  else{el.classList.add('empty');el.textContent=FP.rec?'Recording… play something.':'Press ● Record and play — your sheet appears here as you go.';$('#fpLbl').textContent='Recording'}
+}
+function fpToggleRec(){
+  FP.rec=!FP.rec;audio();
+  if(FP.rec&&FP.ev.length===0)FP.t0=performance.now();
+  if(FP.rec&&FP.ev.length){const gap=1.0;FP.t0=performance.now()-((FP.ev[FP.ev.length-1][0]+gap)*1000)}  // continue after a short pause
+  $('#fpRec').classList.toggle('on',FP.rec);$('#fpRec span').textContent=FP.rec?'Stop':'Record';fpShowSheet();
+}
+$('#fpRec').onclick=()=>{fpToggleRec();$('#fpRec').blur()};
+$('#fpClear').onclick=()=>{FP.ev=[];FP.sheet='';if(FP.rec)FP.t0=performance.now();fpShowSheet()};
+$('#fpPlay').onclick=()=>{if(!FP.sheet){toast('Record something first');return}if(FP.rec)fpToggleRec();pvPlay(FP.sheet,FP.speed,null)};
+$('#fpSave').onclick=()=>{
+  if(!FP.sheet){toast('Record something first');return}
+  if(FP.rec)fpToggleRec();
+  const d=new Date(),name='My recording '+d.toLocaleDateString()+' '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  loadSong({id:null,name,sheet:FP.sheet,speed:FP.speed});toast('Saved as “'+name+'” — practise it or share it');
+};
+$('#fpPedal').onclick=()=>$('#pedalBtn').onclick();
+// metronome (Web Audio clicks, scheduled slightly ahead so they stay steady)
+function fpClick(t,acc){const c=audio(),o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1600:1050;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.35:.22,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.05);
+  o.connect(g).connect(A.master);o.start(t);o.stop(t+.06);
+  const ms=Math.max(0,(t-c.currentTime)*1000);setTimeout(()=>{const b=$('#fpBeat');b.className='tick'+(acc?' acc':'');setTimeout(()=>b.className='',90)},ms)}
+function fpMetro(on){
+  FP.metro=on;$('#fpMetro').classList.toggle('on',on);clearInterval(FP.timer);
+  if(!on)return;const c=audio();FP.next=c.currentTime+.08;FP.beat=0;
+  FP.timer=setInterval(()=>{while(FP.next<c.currentTime+.12){fpClick(FP.next,FP.beat%4===0);FP.beat++;FP.next+=60/FP.bpm}},25);
+}
+$('#fpMetro').onclick=()=>fpMetro(!FP.metro);
+$('#fpBpm').oninput=e=>{FP.bpm=+e.target.value;setRangeFill(e.target);$('#fpBpmVal').textContent=FP.bpm+' BPM'};
+setRangeFill($('#fpBpm'));
+// big light show: bars rise from the keys through the whole panel
+const fcv=$('#fpViz'),fcx=fcv.getContext('2d');
+function fpDraw(now){
+  requestAnimationFrame(fpDraw);
+  if(!isFp())return;
+  const d=devicePixelRatio||1,W=fcv.clientWidth,H=fcv.clientHeight;
+  if(fcv.width!==W*d||fcv.height!==H*d){fcv.width=W*d;fcv.height=H*d}
+  fcx.setTransform(d,0,0,d,0,0);fcx.clearRect(0,0,W,H);
+  const fr=fcv.getBoundingClientRect(),sp=Math.max(110,H/2.6);
+  FP.bars=FP.bars.filter(b=>b.ref.rel==null||now-b.ref.rel<3000);
+  for(const b of FP.bars){
+    const r=b.k.getBoundingClientRect(),x=r.left-fr.left+2,w=Math.max(4,r.width-4);
+    let head=H-(now-b.t)/1000*sp,tail=b.ref.rel==null?H:H-(now-b.ref.rel)/1000*sp;
+    if(tail-head<8)head=tail-8;
+    const a=b.ref.rel==null?1:Math.max(0,1-(now-b.ref.rel)/3000);
+    const c1=b.black?'196,181,253':'125,240,255',c2=b.black?'139,92,246':'34,211,238';
+    const g=fcx.createLinearGradient(0,head,0,tail);g.addColorStop(0,`rgba(${c1},${a})`);g.addColorStop(1,`rgba(${c2},${a*.2})`);
+    fcx.shadowColor=`rgba(${c2},${a})`;fcx.shadowBlur=22;fcx.fillStyle=g;fcx.beginPath();fcx.roundRect(x,head,w,tail-head,5);fcx.fill();
+  }
+  fcx.shadowBlur=0;
+}
+requestAnimationFrame(fpDraw);
+
 function setAppMode(v){
-  const pr=v==='practice';document.body.classList.toggle('pr',pr);$('main').classList.toggle('pr',pr);
-  api('practice/listen',{on:pr});
+  const pr=v==='practice',fp=v==='free';document.body.classList.toggle('pr',pr);$('main').classList.toggle('pr',pr);
+  document.body.classList.toggle('fp',fp);$('main').classList.toggle('fp',fp);
+  api('practice/listen',{on:pr||fp});
+  if(!fp){if(FP.rec)fpToggleRec();fpMetro(false)}
   if(pr){prLoad();setTimeout(()=>$$('#practice .seg').forEach(x=>x._set&&x._set(x.querySelector('button.on')?.dataset.v)),30)}
   else{prStop()}
 }
@@ -1815,7 +1944,7 @@ function onEvent(m){
     if(m.range)for(const [s,el] of noteMap)if(s>=m.range[0]&&s<m.range[1])el.classList.add('queued');
   }else if(m.type==='toast')toast(m.text);
   else if(m.type==='userkey'){            // key played on the real (Roblox) piano while practising
-    if(m.down){noteStart(m.id,{sustain:true,sound:!!S.settings.sound,vel:.75});prPress(m.id)}else{const k=keyFor(m.id);if(k)noteEnd(k.dataset.k)}}
+    if(m.down){noteStart(m.id,{sustain:true,sound:!!S.settings.sound,vel:.75});prPress(m.id);fpNote(m.id)}else{const k=keyFor(m.id);if(k)noteEnd(k.dataset.k)}}
   else if(m.type==='practice_cmd'){if(m.cmd==='toggle')prToggle();else prStop()}
   else if(m.type==='tx'){if(!txBusy)txBusySet(true);$('#txBar').style.width=Math.max(2,m.p*100)+'%';$('#txText').textContent=m.text}
   else if(m.type==='tx_done'){txBusySet(false);$('#txModal').classList.remove('on');
@@ -1843,14 +1972,14 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveSong();return}
   if(e.key==='Escape'){openDrawer(false);pvStop();$('#dsModal').classList.remove('on');['addModal','shareModal'].forEach(id=>$('#'+id).classList.remove('on'));$('#epModal').classList.remove('on');if(!txBusy)$('#txModal').classList.remove('on');return}
   if(typing(e.target)||$('#bindModal').classList.contains('on'))return;
-  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(isPr())prToggle();return}
+  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(isPr())prToggle();else if(isFp())fpToggleRec();return}
   if(e.key==='Tab'){e.preventDefault();if(!pedalHold){pedalHold=true;pedalUpdate()}return}
   if(e.altKey||e.metaKey||e.key.length!==1)return;
   let note=e.key;
   if(e.ctrlKey){const c=e.key.toLowerCase();if(!(CTRL_LOW+CTRL_HIGH).includes(c))return;note='~'+c;e.preventDefault()}  // Ctrl = extra low/high keys
   if(e.repeat){if(keyEl[note])e.preventDefault();return}
   const k=keyEl[note];if(!k)return;
-  e.preventDefault();downCodes[e.code]=note;noteStart(note,{sustain:true,vel:.8});prPress(note);
+  e.preventDefault();downCodes[e.code]=note;noteStart(note,{sustain:true,vel:.8});prPress(note);fpNote(note);
 });
 // Ctrl+W (= a low note) would close the window: ask first while Ctrl is held
 let ctrlHeld=false;
@@ -1860,7 +1989,7 @@ addEventListener('blur',()=>ctrlHeld=false);
 addEventListener('beforeunload',e=>{if(ctrlHeld){e.preventDefault();e.returnValue=''}});
 addEventListener('keyup',e=>{
   if(e.key==='Tab'){e.preventDefault();pedalHold=false;pedalUpdate();return}
-  if(e.code==='Space'&&!typing(e.target)){e.preventDefault();if(!isPr())api('control',{action:'trigger_up',id:'space'});return}
+  if(e.code==='Space'&&!typing(e.target)){e.preventDefault();if(!isPr()&&!isFp())api('control',{action:'trigger_up',id:'space'});return}
   const ch=downCodes[e.code];if(ch){delete downCodes[e.code];noteEnd(keyFor(ch).dataset.k)}
 });
 /* ---------- window focus: while focused, notes sound here and are NOT sent to the game */
