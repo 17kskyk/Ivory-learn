@@ -154,6 +154,13 @@ input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(139,92,2
 .view .empty{font-family:var(--sans);color:var(--dim);font-size:14px;white-space:normal;line-height:1.6;padding:30px 0;text-align:center}
 #editor{flex:1;margin:12px 16px 0;padding:14px 16px;resize:none;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);outline:none;font-family:var(--mono);font-size:15.5px;line-height:1.85;color:var(--txt);user-select:text}
 #editor:focus{border-color:rgba(139,92,246,.5)}
+.trans{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.22);margin-right:8px}
+.trans small{font-size:11px;color:var(--mut,#9aa);margin-right:4px;letter-spacing:.3px}
+.trans button{width:24px;height:24px;border-radius:7px;border:0;background:rgba(255,255,255,.07);color:var(--txt);font-size:15px;line-height:1;cursor:pointer}
+.trans button:hover{background:rgba(139,92,246,.35)}
+.trans b{min-width:26px;text-align:center;font-family:var(--mono);font-size:13px}
+.trans.on b{color:#c4b5fd}
+.practice .trans{padding:3px 4px;margin:0}
 .syntax{display:flex;gap:14px;flex-wrap:wrap;padding:10px 18px 14px;font-size:12px;color:var(--mut)}
 .syntax code{font-family:var(--mono);color:var(--txt);background:var(--panel2);padding:1px 6px;border-radius:5px}
 
@@ -479,6 +486,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
           <button data-v="edit">Edit sheet</button>
         </div>
         <span class="sp"></span>
+        <div class="trans" id="trans" title="Transpose: move every note up or down by semitones. Notes that would fall off the 88 keys move by an octave instead."><small>Transpose</small><button id="trDown">−</button><b id="trVal">0</b><button id="trUp">+</button></div>
         <span class="chip" id="startChip" style="display:none"></span>
         <div class="prog"><i id="prog"></i></div>
       </div>
@@ -497,6 +505,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="grp"><label>Mode</label><div class="seg" id="prMode"><div class="ind"></div><button data-v="listen">🔊 Listen</button><button data-v="wait">Wait for me</button><button data-v="along">Play along</button></div></div>
         <div class="grp"><label>Difficulty</label><div class="seg" id="prDiff"><div class="ind"></div><button data-v="beginner" title="Melody only">🌱</button><button data-v="easy" title="Melody + bass">Easy</button><button data-v="original" title="The song as it is">Original</button><button data-v="hard" title="Octaves">Hard</button><button data-v="epic" title="Full chords">💥</button></div></div>
         <div class="grp"><label>Keys</label><button class="btn sm" id="prWhite" title="Rewrite for white keys only: no Shift, no Ctrl">⚪ White only</button></div>
+        <div class="grp"><label>Transpose</label><div class="trans" id="prTrans" title="Move every note up or down by semitones"><button id="prTrDown">−</button><b id="prTrVal">0</b><button id="prTrUp">+</button></div></div>
         <div class="grp"><label>View</label><div class="seg" id="prView"><div class="ind"></div><button data-v="fall">Falling notes</button><button data-v="sheet">Sheet</button></div></div>
         <div class="grp"><label>Pedal</label><button class="pedal" id="prPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
         <div class="grp"><label>Hands</label><div class="seg" id="prHands"><div class="ind"></div><button data-v="both">Both</button><button data-v="right">Right</button><button data-v="left">Left</button></div></div>
@@ -1140,6 +1149,7 @@ function loadSong(s,force){
   saved=s.id?{...cur}:{name:null};
   startOffset=0;
   $('#songName').value=cur.name; $('#editor').value=cur.sheet;
+  if(typeof TR!=='undefined'&&TR.song!==cur){TR={base:null,out:null,n:0,song:null};trShow()}
   $('#tempo').value=cur.speed; setRangeFill($('#tempo')); $('#tempoVal').textContent=cur.speed+' notes/min';
   setting('speed',cur.speed);
   if(playState!=='idle')api('control',{action:'stop'});
@@ -1278,6 +1288,30 @@ $('#view').addEventListener('click',e=>{
 });
 let edT;
 $('#editor').oninput=()=>{cur.sheet=$('#editor').value;renderMeta();clearTimeout(edT);edT=setTimeout(syncSheet,250);autoSave()};
+/* ---------- transpose: every note moves by n semitones; notes past the 88 keys move by octaves to stay playable */
+function transposeSheet(text,n){
+  if(!n)return text;
+  const CT=CTRL_LOW+CTRL_HIGH;let out='',i=0;
+  const mv=id=>{let m=MIDI[id];if(m==null)return null;m+=n;while(m<21)m+=12;while(m>108)m-=12;return KEYS88[m-21]};
+  while(i<text.length){
+    const c=text[i];
+    if(c==='~'&&i+1<text.length&&CT.includes(text[i+1].toLowerCase())){const r=mv('~'+text[i+1].toLowerCase());out+=r==null?text.slice(i,i+2):r;i+=2;continue}
+    const r=MIDI[c]!=null?mv(c):null;out+=r==null?c:r;i++;
+  }
+  return out;
+}
+var TR={base:null,out:null,n:0,song:null};
+function trShow(){const t=(TR.n>0?'+':'')+TR.n;for(const[v,b]of[['#trVal','#trans'],['#prTrVal','#prTrans']]){$(v).textContent=t;$(b).classList.toggle('on',!!TR.n)}}
+function trStep(d){
+  if(!cur)return;
+  const now=$('#editor').value;
+  if(TR.song!==cur||TR.out!==now){TR={base:now,out:now,n:0,song:cur}}   // edited by hand / other song: start from what is there now
+  TR.n=Math.max(-24,Math.min(24,TR.n+d));
+  const t=transposeSheet(TR.base,TR.n);TR.out=t;
+  $('#editor').value=t;cur.sheet=t;renderMeta();clearTimeout(edT);syncSheet();trShow();
+  if(document.body.classList.contains('pr')){PR.loopA=PR.loopB=null;prStop();prLoad()}
+}
+$('#trUp').onclick=$('#prTrUp').onclick=()=>trStep(1);$('#trDown').onclick=$('#prTrDown').onclick=()=>trStep(-1);
 function setTab(v){
   tab=v;$('#tabSeg')._set(v);
   $('#view').style.display=v==='view'?'':'none';
