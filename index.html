@@ -473,6 +473,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
       <div class="binds">
         <button class="bind" data-a="toggle" title="Click to rebind"><small>Play/Pause</small><kbd>F1</kbd></button>
         <button class="bind" data-a="stop" title="Click to rebind"><small>Stop</small><kbd>F2</kbd></button>
+        <button class="bind" data-a="restart" title="Back to the start of the song (keeps playing in Autoplay) · click to rebind"><small>Restart</small><kbd>F3</kbd></button>
         <div class="bind trig" id="trigGroup"><small>Trigger keys</small><div class="tkeys" id="tkeys"></div></div>
       </div>
       <div class="hint" id="hint"></div>
@@ -486,7 +487,6 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
           <button data-v="edit">Edit sheet</button>
         </div>
         <span class="sp"></span>
-        <div class="trans" id="trans" title="Transpose: move every note up or down by semitones. Notes that would fall off the 88 keys move by an octave instead."><small>Transpose</small><button id="trDown">−</button><b id="trVal">0</b><button id="trUp">+</button></div>
         <span class="chip" id="startChip" style="display:none"></span>
         <div class="prog"><i id="prog"></i></div>
       </div>
@@ -505,7 +505,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <div class="grp"><label>Mode</label><div class="seg" id="prMode"><div class="ind"></div><button data-v="listen">🔊 Listen</button><button data-v="wait">Wait for me</button><button data-v="along">Play along</button></div></div>
         <div class="grp"><label>Difficulty</label><div class="seg" id="prDiff"><div class="ind"></div><button data-v="beginner" title="Melody only">🌱</button><button data-v="easy" title="Melody + bass">Easy</button><button data-v="original" title="The song as it is">Original</button><button data-v="hard" title="Octaves">Hard</button><button data-v="epic" title="Full chords">💥</button></div></div>
         <div class="grp"><label>Keys</label><button class="btn sm" id="prWhite" title="Rewrite for white keys only: no Shift, no Ctrl">⚪ White only</button></div>
-        <div class="grp"><label>Transpose</label><div class="trans" id="prTrans" title="Move every note up or down by semitones"><button id="prTrDown">−</button><b id="prTrVal">0</b><button id="prTrUp">+</button></div></div>
+        <div class="grp"><label>Transpose</label><div class="trans" title="Your keys stay the same, the piano sounds higher or lower (semitones) · ↑ ↓ arrow keys"><button data-d="-1">−</button><b>0</b><button data-d="1">+</button></div></div>
         <div class="grp"><label>View</label><div class="seg" id="prView"><div class="ind"></div><button data-v="fall">Falling notes</button><button data-v="sheet">Sheet</button></div></div>
         <div class="grp"><label>Pedal</label><button class="pedal" id="prPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
         <div class="grp"><label>Hands</label><div class="seg" id="prHands"><div class="ind"></div><button data-v="both">Both</button><button data-v="right">Right</button><button data-v="left">Left</button></div></div>
@@ -533,6 +533,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
         <button class="btn" id="fpClear">Clear</button>
         <span class="sp"></span>
         <div class="grp"><label>Metronome <b id="fpBpmVal">100 BPM</b></label><div class="metro"><button class="sw" id="fpMetro" title="Metronome on/off"></button><input type="range" id="fpBpm" min="40" max="208" step="1" value="100"><i id="fpBeat"></i></div></div>
+        <div class="grp"><label>Transpose</label><div class="trans" title="Your keys stay the same, the piano sounds higher or lower (semitones) · ↑ ↓ arrow keys"><button data-d="-1">−</button><b>0</b><button data-d="1">+</button></div></div>
         <div class="grp"><label>Pedal</label><button class="pedal" id="fpPedal" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button></div>
       </div>
       <div class="fstage" id="fstage"><canvas id="fpViz"></canvas>
@@ -543,6 +544,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);backgro
     <section class="stage">
       <div class="stagebar">
         <span class="sb-hint">Play with your keyboard · <kbd>Shift</kbd> = black keys · <kbd>Ctrl</kbd> = extra low/high keys · hold <kbd>Tab</kbd> = sustain</span>
+        <div class="trans" title="Your keys stay the same, the piano sounds higher or lower (semitones) · ↑ ↓ arrow keys"><small>Transpose</small><button data-d="-1">−</button><b>0</b><button data-d="1">+</button></div>
         <button class="pedal" id="pedalBtn" title="Sustain pedal: click to latch, or hold Tab"><span class="pd"></span>Sustain<kbd>Tab</kbd></button>
       </div>
       <canvas id="viz"></canvas>
@@ -1149,7 +1151,6 @@ function loadSong(s,force){
   saved=s.id?{...cur}:{name:null};
   startOffset=0;
   $('#songName').value=cur.name; $('#editor').value=cur.sheet;
-  if(typeof TR!=='undefined'&&TR.song!==cur){TR={base:null,out:null,n:0,song:null};trShow()}
   $('#tempo').value=cur.speed; setRangeFill($('#tempo')); $('#tempoVal').textContent=cur.speed+' notes/min';
   setting('speed',cur.speed);
   if(playState!=='idle')api('control',{action:'stop'});
@@ -1288,30 +1289,13 @@ $('#view').addEventListener('click',e=>{
 });
 let edT;
 $('#editor').oninput=()=>{cur.sheet=$('#editor').value;renderMeta();clearTimeout(edT);edT=setTimeout(syncSheet,250);autoSave()};
-/* ---------- transpose: every note moves by n semitones; notes past the 88 keys move by octaves to stay playable */
-function transposeSheet(text,n){
-  if(!n)return text;
-  const CT=CTRL_LOW+CTRL_HIGH;let out='',i=0;
-  const mv=id=>{let m=MIDI[id];if(m==null)return null;m+=n;while(m<21)m+=12;while(m>108)m-=12;return KEYS88[m-21]};
-  while(i<text.length){
-    const c=text[i];
-    if(c==='~'&&i+1<text.length&&CT.includes(text[i+1].toLowerCase())){const r=mv('~'+text[i+1].toLowerCase());out+=r==null?text.slice(i,i+2):r;i+=2;continue}
-    const r=MIDI[c]!=null?mv(c):null;out+=r==null?c:r;i++;
-  }
-  return out;
-}
-var TR={base:null,out:null,n:0,song:null};
-function trShow(){const t=(TR.n>0?'+':'')+TR.n;for(const[v,b]of[['#trVal','#trans'],['#prTrVal','#prTrans']]){$(v).textContent=t;$(b).classList.toggle('on',!!TR.n)}}
-function trStep(d){
-  if(!cur)return;
-  const now=$('#editor').value;
-  if(TR.song!==cur||TR.out!==now){TR={base:now,out:now,n:0,song:cur}}   // edited by hand / other song: start from what is there now
-  TR.n=Math.max(-24,Math.min(24,TR.n+d));
-  const t=transposeSheet(TR.base,TR.n);TR.out=t;
-  $('#editor').value=t;cur.sheet=t;renderMeta();clearTimeout(edT);syncSheet();trShow();
-  if(document.body.classList.contains('pr')){PR.loopA=PR.loopB=null;prStop();prLoad()}
-}
-$('#trUp').onclick=$('#prTrUp').onclick=()=>trStep(1);$('#trDown').onclick=$('#prTrDown').onclick=()=>trStep(-1);
+/* ---------- transpose: the keys you press stay the same, the piano sounds higher/lower (like a keyboard's transpose) */
+const ptGet=()=>+((S.settings||{}).ptrans||0);
+function ptMidi(m){if(m==null)return m;m+=ptGet();while(m<21)m+=12;while(m>108)m-=12;return m}
+function ptShow(){const n=ptGet(),t=(n>0?'+':'')+n;$$('.trans').forEach(b=>{b.querySelector('b').textContent=t;b.classList.toggle('on',!!n)})}
+function ptStep(d){const n=Math.max(-24,Math.min(24,ptGet()+d));setting('ptrans',n);ptShow();
+  toast(n?`Transpose ${n>0?'+':''}${n} — your keys sound ${Math.abs(n)} semitone${Math.abs(n)>1?'s':''} ${n>0?'higher':'lower'}`:'Transpose off')}
+document.addEventListener('click',e=>{const b=e.target.closest('.trans button');if(b)ptStep(+b.dataset.d)});
 function setTab(v){
   tab=v;$('#tabSeg')._set(v);
   $('#view').style.display=v==='view'?'':'none';
@@ -1342,7 +1326,7 @@ seg($('#segSeg'),'phrase',v=>{setting('segment',v);updateHint()});
 /* ---------- bindings */
 const trigSlots=()=>Object.keys(S.bindings).filter(a=>a.startsWith('trigger')).sort((a,b)=>(parseInt(a.slice(7))||1)-(parseInt(b.slice(7))||1));
 const trigLabels=()=>trigSlots().map(a=>S.bindings[a]?.label).filter(l=>l&&l!=='—').join(' / ')||'—';
-function nameOf(a){if(a&&a.startsWith('trigger')){const n=parseInt(a.slice(7))||1;return n>1?'Trigger key #'+n:'Trigger key'}return {toggle:'Play / Pause',stop:'Stop'}[a]||a}
+function nameOf(a){if(a&&a.startsWith('trigger')){const n=parseInt(a.slice(7))||1;return n>1?'Trigger key #'+n:'Trigger key'}return {toggle:'Play / Pause',stop:'Stop',restart:'Restart'}[a]||a}
 async function bindKey(action){
   if(!S.hotkeys){toast('Install pynput to use hotkeys:  pip install pynput');return}
   const r=await api('bind',{action});
@@ -1404,10 +1388,10 @@ const keyEl={};
   });
   let mouseKey=null;
   P.addEventListener('mousedown',e=>{const k=e.target.closest('[data-k]');if(!k)return;e.preventDefault();const ch=k.dataset.k;
-    noteStart(ch,{sustain:true,vel:.75});mouseKey=ch;prPress(ch);fpNote(ch);
+    noteStart(ch,{sustain:true,vel:.75,shift:true});mouseKey=ch;prPress(ch);fpNote(ch);
     if(tab==='edit'){const ed=$('#editor'),s=ed.selectionStart;ed.setRangeText(ch,s,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
   P.addEventListener('mouseover',e=>{if(!mouseKey||!(e.buttons&1))return;const k=e.target.closest('[data-k]');if(!k||k.dataset.k===mouseKey)return;
-    noteEnd(mouseKey);mouseKey=k.dataset.k;noteStart(mouseKey,{sustain:true,vel:.7})});   // glissando
+    noteEnd(mouseKey);mouseKey=k.dataset.k;noteStart(mouseKey,{sustain:true,vel:.7,shift:true})});   // glissando
   addEventListener('mouseup',()=>{if(mouseKey){noteEnd(mouseKey);mouseKey=null}});
 })();
 function keyFor(ch){return keyEl[ch]||keyEl[ch.toLowerCase()]}
@@ -1476,12 +1460,12 @@ $('#prPedal').onclick=()=>$('#pedalBtn').onclick();
 
 /* ---------- notes: key glow + sound + rising bar, with sustain */
 const active={};
-function noteStart(ch,{sustain=false,sound=true,vel=.8}={}){
+function noteStart(ch,{sustain=false,sound=true,vel=.8,shift=false}={}){
   const k=keyFor(ch);if(!k)return;const id=k.dataset.k;
   if(active[id])noteEnd(id,.06);
   for(const [v,vid] of ringing)if(vid===id){v.off(.08);ringing.delete(v)}     // re-strike damps the old string
   k.classList.remove('on');void k.offsetWidth;k.classList.add('on');
-  const a={k,bar:spawn(k),voice:sound?voiceOn(midiOf(id),vel):null};
+  const a={k,bar:spawn(k),voice:sound?voiceOn(shift?ptMidi(midiOf(id)):midiOf(id),vel):null};
   if(isFp())FP.bars.push({k,ref:a.bar,t:performance.now(),black:k.classList.contains('bk')});
   active[id]=a;
   if(!sustain)a.timer=setTimeout(()=>{
@@ -1789,7 +1773,7 @@ function prTick(now){
     if(PR.mode==='wait'){const W=waitChord();if(W&&tn>=W.t)tn=W.t}
     PR.t=tn;
     for(const n of PR.notes){
-      if(!n.auto&&n.t<=PR.t&&(!practiced(n))){n.auto=true;n.state=2;noteStart(n.id,{sound:true,vel:.6})}
+      if(!n.auto&&n.t<=PR.t&&(!practiced(n))){n.auto=true;n.state=2;noteStart(n.id,{sound:true,vel:.6,shift:true})}
       if(PR.mode==='along'&&n.state===0&&practiced(n)&&PR.t-n.t>.16*f){n.state=-1;PR.st.miss++;PR.st.judged++;PR.st.streak=0;judge('Miss','miss',n.id)}
     }
     if(PR.loopA!=null&&PR.loopB!=null&&PR.t>PR.loopB+.4*f){prReset(true);}
@@ -1872,7 +1856,7 @@ const noteName=m=>NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
 const keyLabel=id=>id[0]==='~'?'Ctrl+'+id[1].toUpperCase():/[A-Z!@$%^*(]/.test(id)?id:id;
 function fpNote(id){
   if(!isFp())return;
-  const m=MIDI[id];if(m==null)return;
+  const m=ptMidi(MIDI[id]);if(m==null)return;
   $('#fpNote').innerHTML=`<b>${esc(keyLabel(id))}</b><small>${noteName(m)}</small>`;
   if(FP.rec){
     if(!FP.ev.length)FP.t0=performance.now();
@@ -1979,7 +1963,7 @@ function onEvent(m){
   }else if(m.type==='toast')toast(m.text);
   else if(m.type==='userkey'){            // key played on the real (Roblox) piano while practising
     if(m.down){noteStart(m.id,{sustain:true,sound:!!S.settings.sound,vel:.75});prPress(m.id);fpNote(m.id)}else{const k=keyFor(m.id);if(k)noteEnd(k.dataset.k)}}
-  else if(m.type==='practice_cmd'){if(m.cmd==='toggle')prToggle();else prStop()}
+  else if(m.type==='practice_cmd'){if(m.cmd==='toggle')prToggle();else if(m.cmd==='restart'){const r=PR.running&&!PR.paused;prStop();if(r)prToggle()}else prStop()}
   else if(m.type==='tx'){if(!txBusy)txBusySet(true);$('#txBar').style.width=Math.max(2,m.p*100)+'%';$('#txText').textContent=m.text}
   else if(m.type==='tx_done'){txBusySet(false);$('#txModal').classList.remove('on');
     const vn=verName(txOpts.style,txOpts.white);
@@ -2008,12 +1992,13 @@ addEventListener('keydown',e=>{
   if(typing(e.target)||$('#bindModal').classList.contains('on'))return;
   if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(isPr())prToggle();else if(isFp())fpToggleRec();return}
   if(e.key==='Tab'){e.preventDefault();if(!pedalHold){pedalHold=true;pedalUpdate()}return}
+  if((e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.ctrlKey&&!e.altKey&&!(e.target&&e.target.type==='range')){e.preventDefault();if(!e.repeat)ptStep(e.key==='ArrowUp'?1:-1);return}
   if(e.altKey||e.metaKey||e.key.length!==1)return;
   let note=e.key;
   if(e.ctrlKey){const c=e.key.toLowerCase();if(!(CTRL_LOW+CTRL_HIGH).includes(c))return;note='~'+c;e.preventDefault()}  // Ctrl = extra low/high keys
   if(e.repeat){if(keyEl[note])e.preventDefault();return}
   const k=keyEl[note];if(!k)return;
-  e.preventDefault();downCodes[e.code]=note;noteStart(note,{sustain:true,vel:.8});prPress(note);fpNote(note);
+  e.preventDefault();downCodes[e.code]=note;noteStart(note,{sustain:true,vel:.8,shift:true});prPress(note);fpNote(note);
 });
 // Ctrl+W (= a low note) would close the window: ask first while Ctrl is held
 let ctrlHeld=false;
@@ -2049,7 +2034,7 @@ addEventListener('unhandledrejection',e=>{try{toast('Something went wrong: '+((e
 /* ---------- boot */
 (async function boot(){
   sizeCanvas();
-  S=await api('state');
+  S=await api('state');ptShow();
   $('#foot').innerHTML='Songs are saved in this browser.<br>Use <b>🔗 Share code</b> to send one to a friend.';
   $('#modeSeg')._set(S.settings.mode);$('#segSeg')._set(S.settings.segment);
   setTimeout(()=>{$('#modeSeg')._set(S.settings.mode);$('#segSeg')._set(S.settings.segment);$('#tabSeg')._set('view')},300);
